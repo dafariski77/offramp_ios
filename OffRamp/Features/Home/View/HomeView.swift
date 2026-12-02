@@ -23,7 +23,7 @@ struct HomeView: View {
             }
             
             Tab("Setting", systemImage: "gearshape") {
-                
+                SettingView()
             }
         }
         .tint(.accentPrimary)
