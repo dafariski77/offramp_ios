@@ -1,15 +1,9 @@
-//
-//  SelectionChip.swift
-//  OffRamp
-//
-//  Created by Dafa Riski on 01/12/26.
-//
-
 import SwiftUI
 
 struct SelectionChip: View {
     let title: String
     let isSelected: Bool
+    var showCheckmark: Bool = true
     let action: () -> Void
     
     var body: some View {
@@ -17,7 +11,7 @@ struct SelectionChip: View {
             HStack(spacing: 6) {
                 Text(title)
                 
-                if isSelected {
+                if isSelected && showCheckmark {
                     Image(systemName: "checkmark")
                         .font(.caption.weight(.bold))
                 }
@@ -38,4 +32,3 @@ struct SelectionChip: View {
         .buttonStyle(.plain)
     }
 }
-
