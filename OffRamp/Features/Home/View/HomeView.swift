@@ -9,7 +9,24 @@ import SwiftUI
 
 struct HomeView: View {
     var body: some View {
-        Text(/*@START_MENU_TOKEN@*/"Hello, World!"/*@END_MENU_TOKEN@*/)
+        TabView {
+            Tab("Dashboard", systemImage: "house") {
+                DashboardView()
+            }
+
+            Tab("Summary", systemImage: "calendar") {
+                
+            }
+
+            Tab("History", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90") {
+                
+            }
+            
+            Tab("Setting", systemImage: "gearshape") {
+                
+            }
+            
+        }
     }
 }
 
