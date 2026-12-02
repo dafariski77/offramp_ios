@@ -15,7 +15,7 @@ struct HomeView: View {
             }
 
             Tab("Summary", systemImage: "calendar") {
-                
+                SummaryView()
             }
 
             Tab("History", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90") {
