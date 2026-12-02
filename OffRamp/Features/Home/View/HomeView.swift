@@ -19,14 +19,14 @@ struct HomeView: View {
             }
 
             Tab("History", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90") {
-                
+                HistoryView()
             }
             
             Tab("Setting", systemImage: "gearshape") {
                 
             }
-            
         }
+        .tint(.accentPrimary)
     }
 }
 
