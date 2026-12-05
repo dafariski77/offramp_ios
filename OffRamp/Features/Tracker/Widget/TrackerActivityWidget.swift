@@ -1,62 +1,93 @@
-//
-//  TrackerActivityWidget.swift
-//  OffRamp
-//
-//  Created by Dafa Riski on 03/12/26.
-//
-
-import SwiftUI
+// SessionLiveActivityView.swift (Widget Extension)
 import ActivityKit
-import Foundation
+import SwiftUI
 import WidgetKit
+import AppIntents
 
 struct TrackerActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TrackerActivityAttributes.self) { context in
-            // Lock Screen / Banner fallback
-            HStack {
-                Label(context.attributes.appName, systemImage: "hourglass")
-                    .font(.headline)
-                Spacer()
-                Text(timerInterval: Date.now...context.state.endTime, countsDown: true)
-                    .font(.title2.monospacedDigit().bold())
+            // Lock Screen & StandBy Banner
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Label(context.state.intentLabel ?? context.attributes.appDisplayName,
+                          systemImage: "timer")
+                        .font(.subheadline.weight(.medium))
+                    Spacer()
+                    Text("Open #\(context.state.dailyOpenCount)")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+
+                HStack(alignment: .firstTextBaseline) {
+                    Text(
+                        timerInterval: context.state.sessionStart...Date.distantFuture,
+                        countsDown: false
+                    )
+                    .font(.title2.weight(.semibold).monospacedDigit())
+                    Spacer()
+                    Text("Soft goal")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
             .padding()
+            .activityBackgroundTint(Color(red: 0.07, green: 0.08, blue: 0.09)) // #121417
         } dynamicIsland: { context in
             DynamicIsland {
-                // Expanded Dynamic Island (long-press)
                 DynamicIslandExpandedRegion(.leading) {
-                    Label(context.attributes.appName, systemImage: "flame.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.orange)
+                    Text(context.attributes.appDisplayName)
+                        .font(.caption.weight(.semibold))
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text(timerInterval: Date.now...context.state.endTime, countsDown: true)
-                        .font(.title3.monospacedDigit().bold())
-                        .foregroundStyle(.orange)
-                        .multilineTextAlignment(.trailing)
+                    Text("Open #\(context.state.dailyOpenCount)")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    ProgressView(
-                        timerInterval: Date.now...context.state.endTime,
-                        countsDown: true
-                    )
-                    .tint(.orange)
+                    HStack(spacing: 8) {
+                        Text(
+                            timerInterval: context.state.sessionStart...Date.distantFuture,
+                            countsDown: false
+                        )
+                        .font(.title3.weight(.semibold).monospacedDigit())
+
+                        Spacer()
+
+                        // 1. Silent background End button
+                        Button(intent: TrackerWrapUpIntent()) {
+                            Label("End", systemImage: "stop.fill")
+                                .font(.caption.weight(.semibold))
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.red.opacity(0.85))
+
+                        // 2. Deep link to open OffRamp main app
+                        if let appURL = URL(string: "offramp://session") {
+                            Link(destination: appURL) {
+                                Label("App", systemImage: "arrow.up.forward.app.fill")
+                                    .font(.caption.weight(.semibold))
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(.white.opacity(0.18), in: Capsule())
+                                    .foregroundStyle(.white)
+                            }
+                        }
+                    }
+                    .padding(.top, 4)
                 }
             } compactLeading: {
-                // Compact left pill
-                Image(systemName: "hourglass")
-                    .foregroundStyle(.orange)
+                Image(systemName: "timer")
+                    .foregroundStyle(Color(red: 0.36, green: 0.64, blue: 0.64)) // Muted sage/teal
             } compactTrailing: {
-                // Compact right pill live countdown
-                Text(timerInterval: Date.now...context.state.endTime, countsDown: true)
-                    .font(.caption.monospacedDigit().bold())
-                    .foregroundStyle(.orange)
-                    .frame(width: 48)
+                Text(
+                    timerInterval: context.state.sessionStart...Date.distantFuture,
+                    countsDown: false
+                )
+                .font(.caption.weight(.medium).monospacedDigit())
+                .frame(maxWidth: 48)
             } minimal: {
-                // Minimal circular pill when another Live Activity is active
-                Image(systemName: "hourglass")
-                    .foregroundStyle(.orange)
+                Image(systemName: "timer")
             }
         }
     }

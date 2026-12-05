@@ -8,12 +8,14 @@
 import ActivityKit
 import Foundation
 
-struct TrackerActivityAttributes: ActivityAttributes {
-    public struct ContentState: Codable, Hashable {
-        var endTime: Date
-        var isPaused: Bool
+nonisolated struct TrackerActivityAttributes: ActivityAttributes {
+    struct ContentState: Codable, Hashable {
+        var sessionStart: Date
+        var softBudgetEnd: Date
+        var dailyOpenCount: Int
+        var intentLabel: String? // e.g., "DM Reply", "5m Break"
     }
     
-    var appName: String      // "TikTok" or "Instagram"
-    var durationSeconds: Int
+    var appDisplayName: String
+    var bundleID: String
 }

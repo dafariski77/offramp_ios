@@ -1,54 +1,86 @@
-import AppIntents
 import ActivityKit
-import Foundation
+import AppIntents
+import UIKit
 
-enum MonitoredSocialApp: String, AppEnum {
-    case tiktok = "TikTok"
-    case instagram = "Instagram"
+enum TrackedSocialApp: String, AppEnum {
+    case tiktok = "com.zhiliaoapp.musically"
+    case instagram = "com.burbn.instagram"
+    case youtube = "com.google.ios.youtube"
 
-    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Social App")
-    static var caseDisplayRepresentations: [MonitoredSocialApp: DisplayRepresentation] = [
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Tracked App"
+    static var caseDisplayRepresentations: [TrackedSocialApp: DisplayRepresentation] = [
         .tiktok: "TikTok",
-        .instagram: "Instagram"
+        .instagram: "Instagram",
+        .youtube: "YouTube"
     ]
+
+    var urlScheme: URL? {
+        switch self {
+        case .tiktok: return URL(string: "snssdk1233://")
+        case .instagram: return URL(string: "instagram://")
+        case .youtube: return URL(string: "youtube://")
+        }
+    }
+
+    var displayName: String {
+        switch self {
+        case .tiktok: return "TikTok"
+        case .instagram: return "Instagram"
+        case .youtube: return "YouTube"
+        }
+    }
 }
 
 struct TrackerIntent: AppIntent {
-    static var title: LocalizedStringResource = "Start Scroll Countdown"
-    static var description = IntentDescription("Starts a Dynamic Island countdown when opening TikTok or Instagram.")
-    static var openAppWhenRun: Bool = false // Runs silently without pulling user out of TikTok/Instagram
+    static var title: LocalizedStringResource = "Drift Check-In"
+    static var description = IntentDescription("Starts an offline Live Activity session timer.")
+    static var supportedModes: IntentModes = [.background, .foreground(.dynamic)]
 
     @Parameter(title: "App")
-    var app: MonitoredSocialApp
+    var app: TrackedSocialApp
 
-    @Parameter(title: "Minutes", default: 15)
-    var minutes: Int
+    @Parameter(title: "Soft Budget (Minutes)", default: 15)
+    var softBudgetMinutes: Int
 
+    @MainActor
     func perform() async throws -> some IntentResult {
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+        let store = LaunchPassStore()
+
+        // 1. Break the Shortcuts redirect loop if we just handed off to the target app.
+        if store.consumeLaunchPassIfValid(for: app.rawValue) {
             return .result()
         }
 
-        // End any existing scroll timer before starting a new one
-        for activity in Activity<TrackerActivityAttributes>.activities {
-            await activity.end(nil, dismissalPolicy: .immediate)
+        // 2. Otherwise, surface briefly so Activity.request() is allowed in foreground.
+        try await continueInForeground(alwaysConfirm: false)
+
+        let now = Date()
+        let budgetEnd = now.addingTimeInterval(TimeInterval(softBudgetMinutes * 60))
+        store.recordSessionStart(bundleID: app.rawValue, at: now)
+
+        if ActivityAuthorizationInfo().areActivitiesEnabled {
+            let attributes = TrackerActivityAttributes(
+                appDisplayName: app.displayName,
+                bundleID: app.rawValue
+            )
+            let state = TrackerActivityAttributes.ContentState(
+                sessionStart: now,
+                softBudgetEnd: budgetEnd,
+                dailyOpenCount: 1, // Replace with SwiftData daily counter in Step 2
+                intentLabel: nil
+            )
+            // Cap staleDate well before the 8-hour system limit.
+            let content = ActivityContent(state: state, staleDate: budgetEnd.addingTimeInterval(3600))
+            _ = try? Activity.request(attributes: attributes, content: content, pushType: nil)
         }
 
-        let duration = max(minutes, 1) * 60
-        let endTime = Date.now.addingTimeInterval(TimeInterval(duration))
-
-        let attributes = TrackerActivityAttributes(
-            appName: app.rawValue,
-            durationSeconds: duration
-        )
-        let state = TrackerActivityAttributes.ContentState(
-            endTime: endTime,
-            isPaused: false
-        )
-
-        let content = ActivityContent(state: state, staleDate: endTime)
-        _ = try Activity.request(attributes: attributes, content: content, pushType: nil)
+        // 3. Issue single-use LaunchPass and hand back to the target app.
+        store.issueLaunchPass(for: app.rawValue, ttlSeconds: 15)
+        if let url = app.urlScheme {
+            await UIApplication.shared.open(url)
+        }
 
         return .result()
     }
 }
+
