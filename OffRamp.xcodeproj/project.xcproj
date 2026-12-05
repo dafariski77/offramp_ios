@@ -28,7 +28,10 @@
         }, {
           "target": "TrackerWidgetExtension",
           "inclusions": [
+            "Core/Model/ScrollModel.swift",
+            "Core/Model/UserModel.swift",
             "Core/Util/LaunchPassStore.swift",
+            "Features/Reflection/Model/ReflectionModel.swift",
             "Features/Tracker/Intent/TrackerWrapUpIntent.swift",
             "Features/Tracker/Widget/TrackerActivityAttribute.swift",
             "Features/Tracker/Widget/TrackerActivityWidget.swift",
