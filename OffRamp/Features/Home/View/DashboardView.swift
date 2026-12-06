@@ -6,140 +6,187 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct DashboardView: View {
+    @Bindable var viewModel: HomeViewModel
+
+    private var paceColor: Color {
+        switch viewModel.paceStatus {
+        case .overPace: return .accentPrimary
+        case .approachingPace: return .accentOchre
+        case .withinPace: return .accentSage
+        }
+    }
+    
     var body: some View {
-        VStack(alignment: .leading) {
-            Text("OffRamp")
-                .font(.largeTitle.bold())
-            
+        ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                AppCard {
-                    VStack(alignment: .leading, spacing: 16) {
-                        HStack {
-                            Text("TODAY'S SHORT-FORM")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.inkSecondary)
-                            
-                            Spacer()
-                            
-                            HStack(spacing: 4) {
-                                Image(systemName: "checkmark")
+                Text("OffRamp")
+                    .font(.largeTitle.bold())
+                
+                VStack(alignment: .leading, spacing: 12) {
+                    AppCard {
+                        VStack(alignment: .leading, spacing: 14) {
+                            HStack {
+                                Text("TODAY'S PACE")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .tracking(0.8)
+                                    .foregroundStyle(.inkSecondary)
                                 
-                                Text("With in 45m pace")
+                                Spacer()
+                                
+                                HStack(spacing: 4) {
+                                    Image(systemName: viewModel.paceStatus == .overPace
+                                          ? "exclamationmark.circle"
+                                          : "checkmark.circle")
+                                    
+                                    Text(viewModel.paceStatus == .overPace
+                                         ? "Over Pace"
+                                         : "Within \(viewModel.preferences.dailyPaceBudgetMinutes)m Pace")
+                                }
+                                .padding(.vertical, 6)
+                                .padding(.horizontal, 10)
+                                .background(paceColor.opacity(0.12), in: Capsule())
+                                .foregroundStyle(paceColor)
+                                .font(.caption.weight(.semibold))
                             }
-                            .padding(.vertical, 6)
-                            .padding(.horizontal, 10)
-                            .background(.accentSage.opacity(0.1), in: Capsule())
-                            .foregroundStyle(.accentSage)
-                            .font(.caption.weight(.semibold))
-                        }
-                        
-                        HStack(alignment: .center, spacing: 12) {
-                            Text("34m")
-                                .font(.largeTitle.bold())
                             
-                            Text("of 45m budget · 4 opens")
-                                .foregroundStyle(.inkSecondary)
-                                .font(.subheadline)
-                        }
-                        
-                        ProgressView(value: 0.3)
-                            .progressViewStyle(
-                                CustomBarProgressStyle(
-                                    activeColor: .accentPrimary,
-                                    inactiveColor: Color(.surfaceSubtitle),
-                                    height: 9,
-                                    cornerRadius: 999
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text("\(viewModel.totalTodayMinutes)m")
+                                    .font(.system(size: 42, weight: .bold, design: .rounded))
+                                    .monospacedDigit()
+                                    .foregroundStyle(.inkPrimary)
+                                
+                                Text("across \(viewModel.todayOpenCount) opens")
+                                    .foregroundStyle(.inkSecondary)
+                                    .font(.subheadline)
+                            }
+                            
+                            ProgressView(value: min(viewModel.paceRatio, 1.0))
+                                .progressViewStyle(
+                                    CustomBarProgressStyle(
+                                        activeColor: paceColor,
+                                        inactiveColor: Color(.surfaceSubtitle),
+                                        height: 9,
+                                        cornerRadius: 999
+                                    )
                                 )
-                            )
-                    }
-                    .padding(.bottom, 12)
-                }
-                
-                AppCard {
-                    VStack(alignment: .leading, spacing: 16) {
-                        HStack {
-                            Text("PATTERN INSIGHT")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.inkSecondary)
-                            
-                            Spacer()
-                            
-                            HStack(spacing: 4) {
-                                Image(systemName: "checkmark")
-                                
-                                Text("Steady pace")
-                            }
-                            .padding(.vertical, 6)
-                            .padding(.horizontal, 10)
-                            .background(.accentSage.opacity(0.1), in: Capsule())
-                            .foregroundStyle(.accentSage)
-                            .font(.caption.weight(.semibold))
                         }
-                        
-                        Text("Short-form sessions stayed bounded today.")
+                    }
+                    
+                    AppCard {
+                        VStack(alignment: .leading, spacing: 14) {
+                            HStack {
+                                Text("PATTERN INSIGHT")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .tracking(0.8)
+                                    .foregroundStyle(.inkSecondary)
+                                
+                                Spacer()
+                                
+                                if !viewModel.todaySessions.isEmpty {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "checkmark")
+                                        
+                                        Text("Steady pace")
+                                    }
+                                    .padding(.vertical, 6)
+                                    .padding(.horizontal, 10)
+                                    .background(.accentSage.opacity(0.12), in: Capsule())
+                                    .foregroundStyle(.accentSage)
+                                    .font(.caption.weight(.semibold))
+                                }
+                            }
+                            
+                            Text(viewModel.todaySessions.isEmpty
+                                 ? "Open TikTok or Instagram via Shortcuts to log your first session."
+                                 : "\(viewModel.rapidReopenCount) rapid reopens (<3m) recorded today.")
                             .font(.title3.weight(.semibold))
-                        
-                        Button {
                             
-                        } label: {
-                            Text("View Daily AI Summary & Reflect")
-                                .bold()
+                            if !viewModel.todaySessions.isEmpty {
+                                Button {
+                                    viewModel.showReflection = true
+                                } label: {
+                                    Text("View Daily AI Summary & Reflect")
+                                        .bold()
+                                }
+                                .buttonStyle(.custom(
+                                    background: .accentPrimary.opacity(0.1),
+                                    foreground: .accentPrimary
+                                ))
+                                .padding(.top, 4)
+                            }
                         }
-                        .buttonStyle(.custom(
-                            background: .accentPrimary.opacity(0.1),
-                            foreground: .accentPrimary
-                        ))
-                        .padding(.top, 8)
                     }
-                    .padding(.bottom, 12)
-                }
-                
-                AppCard {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text("MONITORED APPS")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.inkSecondary)
-                        
-                        VStack {
+                    
+                    AppCard {
+                        VStack(alignment: .leading, spacing: 12) {
                             HStack {
-                                Text("TikTok")
-                                    .font(.headline.weight(.semibold))
+                                Text("MONITORED APPS")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .tracking(0.8)
+                                    .foregroundStyle(.inkSecondary)
                                 
                                 Spacer()
                                 
-                                Text("22m · 3 opens")
-                                    .foregroundStyle(.inkSecondary)
-                                    .font(.subheadline)
+                                Button("History") {
+                                    viewModel.showHistory = true
+                                }
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.accentPrimary)
                             }
-                            .padding(.vertical, 8)
                             
-                            Divider()
-                            
-                            HStack {
-                                Text("Instagram Reels")
-                                    .font(.headline.weight(.semibold))
-                                
-                                Spacer()
-                                
-                                Text("12m · 1 open")
-                                    .foregroundStyle(.inkSecondary)
-                                    .font(.subheadline)
+                            VStack(spacing: 0) {
+                                ForEach(viewModel.appBreakdowns) { summary in
+                                    HStack {
+                                        Text(summary.displayName)
+                                            .font(.headline.weight(.semibold))
+                                        
+                                        Spacer()
+                                        
+                                        Text("\(summary.minutes)m · \(summary.openCount) opens")
+                                            .foregroundStyle(.inkSecondary)
+                                            .font(.subheadline.monospacedDigit())
+                                    }
+                                    .padding(.vertical, 10)
+                                    
+                                    if summary.id != viewModel.appBreakdowns.last?.id {
+                                        Divider()
+                                    }
+                                }
                             }
-                            .padding(.vertical, 8)
                         }
                     }
-                    .padding(.bottom, 12)
+
+                    Button {
+                        viewModel.showReflection = true
+                    } label: {
+                        Text("Evening Reflection")
+                    }
+                    .buttonStyle(.primary)
+                    .clipShape(.capsule)
+                    .padding(.top, 8)
                 }
             }
+            .padding()
         }
-        .padding()
-        .frame(maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(.canvasPrimary)
+//        .sheet(isPresented: $viewModel.showHistory) {
+//            HistoryView(viewModel: viewModel.makeHistoryViewModel(), showsDismissButton: true)
+//        }
+//        .sheet(isPresented: $viewModel.showReflection) {
+//            ReflectionView(viewModel: viewModel.makeReflectionViewModel())
+//        }
     }
 }
 
 #Preview {
-    DashboardView()
+    let config = ModelConfiguration(isStoredInMemoryOnly: true)
+    let container = try! ModelContainer(for: ScrollSession.self, UserPreferences.self, DailyReflection.self, configurations: config)
+    let viewModel = HomeViewModel(modelContext: container.mainContext)
+
+    return DashboardView(viewModel: viewModel)
+        .modelContainer(container)
 }

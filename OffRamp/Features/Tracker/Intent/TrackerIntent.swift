@@ -1,6 +1,7 @@
 import ActivityKit
 import AppIntents
 import UIKit
+import WidgetKit
 
 enum TrackedSocialApp: String, AppEnum {
     case tiktok = "com.zhiliaoapp.musically"
@@ -55,8 +56,15 @@ struct TrackerIntent: AppIntent {
         try await continueInForeground(alwaysConfirm: false)
 
         let now = Date()
+        // Flush any unclosed prior session so back-to-back app switches aren't lost
+        _ = store.clearAndEnqueueActiveSession(endedAt: now)
+        for existing in Activity<TrackerActivityAttributes>.activities {
+            await existing.end(nil, dismissalPolicy: .immediate)
+        }
+
         let budgetEnd = now.addingTimeInterval(TimeInterval(softBudgetMinutes * 60))
-        store.recordSessionStart(bundleID: app.rawValue, at: now)
+        let openCount = store.incrementDailyOpenCount(on: now)
+        store.recordSessionStart(bundleID: app.rawValue, displayName: app.displayName, at: now)
 
         if ActivityAuthorizationInfo().areActivitiesEnabled {
             let attributes = TrackerActivityAttributes(
@@ -66,13 +74,15 @@ struct TrackerIntent: AppIntent {
             let state = TrackerActivityAttributes.ContentState(
                 sessionStart: now,
                 softBudgetEnd: budgetEnd,
-                dailyOpenCount: 1, // Replace with SwiftData daily counter in Step 2
+                dailyOpenCount: openCount,
                 intentLabel: nil
             )
             // Cap staleDate well before the 8-hour system limit.
             let content = ActivityContent(state: state, staleDate: budgetEnd.addingTimeInterval(3600))
             _ = try? Activity.request(attributes: attributes, content: content, pushType: nil)
         }
+
+        WidgetCenter.shared.reloadAllTimelines()
 
         // 3. Issue single-use LaunchPass and hand back to the target app.
         store.issueLaunchPass(for: app.rawValue, ttlSeconds: 15)

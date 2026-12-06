@@ -1,6 +1,6 @@
 import Foundation
 
-struct PendingSessionRecord: Codable, Sendable {
+nonisolated struct PendingSessionRecord: Codable, Sendable {
     let id: UUID
     let bundleID: String
     let appDisplayName: String
@@ -11,8 +11,25 @@ struct PendingSessionRecord: Codable, Sendable {
     let intentTag: String?
 }
 
-struct LaunchPassStore {
-    static let appGroupID = "group.com.yourteam.offramp"
+nonisolated struct DailyPaceSnapshot: Codable, Sendable {
+    let dateKey: String
+    var totalSeconds: TimeInterval
+    var openCount: Int
+    var dailyBudgetMinutes: Int
+    var lastAppName: String?
+
+    var totalMinutes: Int {
+        Int((totalSeconds / 60.0).rounded())
+    }
+
+    var paceRatio: Double {
+        guard dailyBudgetMinutes > 0 else { return 0 }
+        return Double(totalMinutes) / Double(dailyBudgetMinutes)
+    }
+}
+
+nonisolated struct LaunchPassStore {
+    static let appGroupID = "group.com.straysheepdev.offramp"
     private static let passPrefix = "launchPass."
     private static let activeSessionStartKey = "activeSession.startTimestamp"
     private static let activeSessionBundleKey = "activeSession.bundleID"
@@ -21,23 +38,24 @@ struct LaunchPassStore {
     private static let pendingSessionsKey = "pendingSessions.queue"
     private static let dailyOpenDateKey = "dailyOpen.dateString"
     private static let dailyOpenCountKey = "dailyOpen.count"
-
+    private static let paceSnapshotKey = "widget.dailyPaceSnapshot"
+    
     private let defaults: UserDefaults
-
+    
     init(defaults: UserDefaults? = UserDefaults(suiteName: LaunchPassStore.appGroupID)) {
         guard let defaults else {
             fatalError("App Group '\(LaunchPassStore.appGroupID)' is not configured.")
         }
         self.defaults = defaults
     }
-
+    
     // MARK: - Launch Pass (Loop Breaker)
-
+    
     func issueLaunchPass(for bundleID: String, ttlSeconds: TimeInterval = 15) {
         let expiresAt = Date().addingTimeInterval(ttlSeconds).timeIntervalSince1970
         defaults.set(expiresAt, forKey: Self.passPrefix + bundleID)
     }
-
+    
     func consumeLaunchPassIfValid(for bundleID: String) -> Bool {
         let key = Self.passPrefix + bundleID
         let expiresAt = defaults.double(forKey: key)
@@ -45,9 +63,9 @@ struct LaunchPassStore {
         defaults.removeObject(forKey: key)
         return Date().timeIntervalSince1970 <= expiresAt
     }
-
+    
     // MARK: - Daily Open Counter
-
+    
     @discardableResult
     func incrementDailyOpenCount(on date: Date = .now) -> Int {
         let todayKey = Self.dayKey(for: date)
@@ -57,20 +75,20 @@ struct LaunchPassStore {
         defaults.set(nextCount, forKey: Self.dailyOpenCountKey)
         return nextCount
     }
-
+    
     func currentDailyOpenCount(on date: Date = .now) -> Int {
         let todayKey = Self.dayKey(for: date)
         guard defaults.string(forKey: Self.dailyOpenDateKey) == todayKey else { return 0 }
         return defaults.integer(forKey: Self.dailyOpenCountKey)
     }
-
+    
     private static func dayKey(for date: Date) -> String {
         let comps = Calendar.current.dateComponents([.year, .month, .day], from: date)
         return "\(comps.year ?? 0)-\(comps.month ?? 0)-\(comps.day ?? 0)"
     }
-
+    
     // MARK: - Active Session & Pending Queue
-
+    
     func recordSessionStart(
         bundleID: String,
         displayName: String,
@@ -82,7 +100,7 @@ struct LaunchPassStore {
         defaults.set(displayName, forKey: Self.activeSessionNameKey)
         defaults.set(intentTag, forKey: Self.activeSessionIntentKey)
     }
-
+    
     func clearAndEnqueueActiveSession(endedAt: Date = .now) -> PendingSessionRecord? {
         defer {
             defaults.removeObject(forKey: Self.activeSessionStartKey)
@@ -95,14 +113,14 @@ struct LaunchPassStore {
               let bundleID = defaults.string(forKey: Self.activeSessionBundleKey) else {
             return nil
         }
-
+        
         let startedAt = Date(timeIntervalSince1970: timestamp)
         // Ignore sub-2-second accidental blips
         guard endedAt.timeIntervalSince(startedAt) >= 2 else { return nil }
-
+        
         let displayName = defaults.string(forKey: Self.activeSessionNameKey) ?? bundleID
         let intentTag = defaults.string(forKey: Self.activeSessionIntentKey)
-
+        
         let record = PendingSessionRecord(
             id: UUID(),
             bundleID: bundleID,
@@ -114,9 +132,65 @@ struct LaunchPassStore {
             intentTag: intentTag
         )
         enqueuePendingSession(record)
+        appendSessionToPaceSnapshot(
+            durationSeconds: endedAt.timeIntervalSince(startedAt),
+            appDisplayName: displayName,
+            on: endedAt
+        )
         return record
     }
 
+    // MARK: - Widget Daily Pace Snapshot (Extension-Safe)
+
+    func saveTodayPaceSnapshot(
+        totalSeconds: TimeInterval,
+        openCount: Int,
+        dailyBudgetMinutes: Int,
+        lastAppName: String?,
+        on date: Date = .now
+    ) {
+        let snapshot = DailyPaceSnapshot(
+            dateKey: Self.dayKey(for: date),
+            totalSeconds: max(0, totalSeconds),
+            openCount: max(0, openCount),
+            dailyBudgetMinutes: max(1, dailyBudgetMinutes),
+            lastAppName: lastAppName
+        )
+        if let data = try? JSONEncoder().encode(snapshot) {
+            defaults.set(data, forKey: Self.paceSnapshotKey)
+        }
+    }
+
+    func loadTodayPaceSnapshot(on date: Date = .now) -> DailyPaceSnapshot {
+        let todayKey = Self.dayKey(for: date)
+        if let data = defaults.data(forKey: Self.paceSnapshotKey),
+           let decoded = try? JSONDecoder().decode(DailyPaceSnapshot.self, from: data),
+           decoded.dateKey == todayKey {
+            return decoded
+        }
+        return DailyPaceSnapshot(
+            dateKey: todayKey,
+            totalSeconds: 0,
+            openCount: currentDailyOpenCount(on: date),
+            dailyBudgetMinutes: 45,
+            lastAppName: nil
+        )
+    }
+
+    private func appendSessionToPaceSnapshot(
+        durationSeconds: TimeInterval,
+        appDisplayName: String,
+        on date: Date
+    ) {
+        var snapshot = loadTodayPaceSnapshot(on: date)
+        snapshot.totalSeconds += max(0, durationSeconds)
+        snapshot.openCount = max(snapshot.openCount + 1, currentDailyOpenCount(on: date))
+        snapshot.lastAppName = appDisplayName
+        if let data = try? JSONEncoder().encode(snapshot) {
+            defaults.set(data, forKey: Self.paceSnapshotKey)
+        }
+    }
+    
     func enqueuePendingSession(_ record: PendingSessionRecord) {
         var existing = loadPendingSessions()
         existing.append(record)
@@ -124,13 +198,13 @@ struct LaunchPassStore {
             defaults.set(data, forKey: Self.pendingSessionsKey)
         }
     }
-
+    
     func drainPendingSessions() -> [PendingSessionRecord] {
         let records = loadPendingSessions()
         defaults.removeObject(forKey: Self.pendingSessionsKey)
         return records
     }
-
+    
     private func loadPendingSessions() -> [PendingSessionRecord] {
         guard let data = defaults.data(forKey: Self.pendingSessionsKey),
               let decoded = try? JSONDecoder().decode([PendingSessionRecord].self, from: data) else {

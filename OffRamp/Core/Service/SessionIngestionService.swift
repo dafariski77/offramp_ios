@@ -1,5 +1,8 @@
 import Foundation
 import SwiftData
+#if canImport(WidgetKit)
+import WidgetKit
+#endif
 
 @MainActor
 final class SessionIngestionService {
@@ -58,5 +61,52 @@ final class SessionIngestionService {
         context.insert(created)
         try? context.save()
         return created
+    }
+
+    func fetchSessions(since cutoff: Date, in context: ModelContext) -> [ScrollSession] {
+        let predicate = #Predicate<ScrollSession> { $0.startedAt >= cutoff }
+        let descriptor = FetchDescriptor<ScrollSession>(
+            predicate: predicate,
+            sortBy: [SortDescriptor(\.startedAt, order: .reverse)]
+        )
+        return (try? context.fetch(descriptor)) ?? []
+    }
+
+    func saveReflection(
+        mood: ReflectionMood,
+        driver: ScrollDriver,
+        intention: String,
+        date: Date = .now,
+        in context: ModelContext
+    ) {
+        let comps = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        let key = String(format: "%04d-%02d-%02d", comps.year ?? 0, comps.month ?? 0, comps.day ?? 0)
+        let entry = DailyReflection(
+            dayKey: key,
+            date: date,
+            mood: mood,
+            dominantDriver: driver,
+            tomorrowIntention: intention
+        )
+        context.insert(entry)
+        try? context.save()
+    }
+
+    func syncTodayPaceSnapshot(
+        sessions: [ScrollSession],
+        dailyBudgetMinutes: Int,
+        date: Date = .now
+    ) {
+        let totalSeconds = sessions.reduce(0.0) { $0 + $1.durationSeconds }
+        store.saveTodayPaceSnapshot(
+            totalSeconds: totalSeconds,
+            openCount: sessions.count,
+            dailyBudgetMinutes: dailyBudgetMinutes,
+            lastAppName: sessions.first?.appDisplayName,
+            on: date
+        )
+        #if canImport(WidgetKit)
+        WidgetCenter.shared.reloadAllTimelines()
+        #endif
     }
 }

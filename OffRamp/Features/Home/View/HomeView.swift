@@ -6,20 +6,29 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct HomeView: View {
+    @Bindable var viewModel: HomeViewModel
+    @State private var historyViewModel: HistoryViewModel
+    
+    init(viewModel: HomeViewModel) {
+        self.viewModel = viewModel
+        _historyViewModel = State(initialValue: viewModel.makeHistoryViewModel())
+    }
+    
     var body: some View {
         TabView {
             Tab("Dashboard", systemImage: "house") {
-                DashboardView()
+                DashboardView(viewModel: viewModel)
             }
-
+            
             Tab("Summary", systemImage: "calendar") {
                 SummaryView()
             }
-
+            
             Tab("History", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90") {
-                HistoryView()
+                HistoryView(viewModel: historyViewModel)
             }
             
             Tab("Setting", systemImage: "gearshape") {
@@ -27,9 +36,18 @@ struct HomeView: View {
             }
         }
         .tint(.accentPrimary)
+        .sheet(isPresented: $viewModel.showReflection) {
+            // Created once when the sheet opens, not on every parent redraw
+            ReflectionView(viewModel: viewModel.makeReflectionViewModel())
+        }
     }
 }
 
 #Preview {
-    HomeView()
+    let config = ModelConfiguration(isStoredInMemoryOnly: true)
+    let container = try! ModelContainer(for: ScrollSession.self, UserPreferences.self, DailyReflection.self, configurations: config)
+    let viewModel = HomeViewModel(modelContext: container.mainContext)
+    
+    return HomeView(viewModel: viewModel)
+        .modelContainer(container)
 }

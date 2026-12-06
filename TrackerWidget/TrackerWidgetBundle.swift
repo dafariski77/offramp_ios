@@ -11,6 +11,7 @@ import SwiftUI
 @main
 struct TrackerWidgetBundle: WidgetBundle {
     var body: some Widget {
+        PaceWidget()
         TrackerActivityWidget()
     }
 }
