@@ -158,15 +158,6 @@ struct DashboardView: View {
                             }
                         }
                     }
-
-                    Button {
-                        viewModel.showReflection = true
-                    } label: {
-                        Text("Evening Reflection")
-                    }
-                    .buttonStyle(.primary)
-                    .clipShape(.capsule)
-                    .padding(.top, 8)
                 }
             }
             .padding()
