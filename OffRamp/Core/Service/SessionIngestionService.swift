@@ -72,6 +72,48 @@ final class SessionIngestionService {
         return (try? context.fetch(descriptor)) ?? []
     }
 
+    func fetchReflections(since cutoff: Date, in context: ModelContext) -> [DailyReflection] {
+        let predicate = #Predicate<DailyReflection> { $0.date >= cutoff }
+        let descriptor = FetchDescriptor<DailyReflection>(
+            predicate: predicate,
+            sortBy: [SortDescriptor(\.date, order: .reverse)]
+        )
+        return (try? context.fetch(descriptor)) ?? []
+    }
+
+    func savePreferences(
+        dailyPaceBudgetMinutes: Int,
+        targetBedtimeHour: Int,
+        targetBedtimeMinute: Int,
+        monitoredBundleIDs: [String]? = nil,
+        preOpenCheckInEnabled: Bool? = nil,
+        eveningAutoCounterEnabled: Bool? = nil,
+        shortcutsConfigured: Bool? = nil,
+        cooldownMinutes: Int? = nil,
+        in context: ModelContext
+    ) {
+        let prefs = ensureDefaultPreferences(in: context)
+        prefs.dailyPaceBudgetMinutes = dailyPaceBudgetMinutes
+        prefs.targetBedtimeHour = targetBedtimeHour
+        prefs.targetBedtimeMinute = targetBedtimeMinute
+        if let monitoredBundleIDs {
+            prefs.monitoredBundleIDs = monitoredBundleIDs
+        }
+        if let preOpenCheckInEnabled {
+            prefs.preOpenCheckInEnabled = preOpenCheckInEnabled
+        }
+        if let eveningAutoCounterEnabled {
+            prefs.eveningAutoCounterEnabled = eveningAutoCounterEnabled
+        }
+        if let shortcutsConfigured {
+            prefs.shortcutsConfigured = shortcutsConfigured
+        }
+        if let cooldownMinutes {
+            prefs.cooldownMinutes = cooldownMinutes
+        }
+        try? context.save()
+    }
+
     func saveReflection(
         mood: ReflectionMood,
         driver: ScrollDriver,

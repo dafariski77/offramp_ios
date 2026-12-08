@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "OffRamp Safari Companion",
+  "version": "1.0",
+  "description": "Hides short-form infinite feeds in mobile Safari while keeping DMs and search intact.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "*://*.instagram.com/*",
+    "*://*.youtube.com/*",
+    "*://*.tiktok.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["*://*.instagram.com/*", "*://*.youtube.com/*", "*://*.tiktok.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
+}

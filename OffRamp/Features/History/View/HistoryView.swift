@@ -19,15 +19,15 @@ struct HistoryView: View {
         if hour < 18 { return "AFTERNOON" }
         return "EVENING WIND-DOWN"
     }
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text("Session Record")
                     .font(.largeTitle.bold())
-                
+
                 Spacer()
-                
+
                 if showsDismissButton {
                     Button("Done") {
                         dismiss()
@@ -36,13 +36,13 @@ struct HistoryView: View {
                     .foregroundStyle(.accentPrimary)
                 }
             }
-            
+
             Picker("Window", selection: $viewModel.scopeDays.animation(.snappy)) {
                 Text("Today").tag(1)
                 Text("7 Days").tag(7)
             }
             .pickerStyle(.segmented)
-            
+
             if viewModel.filteredSessions.isEmpty {
                 ContentUnavailableView(
                     "No Sessions Yet",
@@ -53,49 +53,7 @@ struct HistoryView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 20) {
                         ForEach(viewModel.filteredSessions) { session in
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text(timeWindowLabel(for: session.startedAt))
-                                    .font(.system(size: 11, weight: .semibold))
-                                    .tracking(0.8)
-                                    .foregroundStyle(.inkSecondary)
-                                
-                                AppCard {
-                                    VStack(alignment: .leading, spacing: 10) {
-                                        HStack(alignment: .top) {
-                                            VStack(alignment: .leading, spacing: 6) {
-                                                Text(session.appDisplayName)
-                                                    .font(.title3.weight(.medium))
-                                                
-                                                Text(session.startedAt, style: .time)
-                                                    .font(.subheadline)
-                                                    .foregroundStyle(.inkSecondary)
-                                            }
-                                            
-                                            Spacer()
-                                            
-                                            Text("\(Int(session.durationMinutes.rounded()))m")
-                                                .padding(.horizontal, 14)
-                                                .padding(.vertical, 7)
-                                                .background(.surfaceSubtitle, in: Capsule())
-                                                .fontWeight(.medium)
-                                                .monospacedDigit()
-                                                .foregroundStyle(.inkPrimary)
-                                        }
-                                        
-                                        if session.isRapidReopen {
-                                            AppBadge(
-                                                text: "Rapid reopen",
-                                                style: .custom(
-                                                    foreground: .accentOchre,
-                                                    background: .accentOchre.opacity(0.12),
-                                                    border: .accentOchre.opacity(0.35)
-                                                ),
-                                                size: .regular
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+                            sessionRow(for: session)
                         }
                     }
                     .padding(.vertical, 4)
@@ -107,6 +65,52 @@ struct HistoryView: View {
         .background(.canvasPrimary)
         .onAppear {
             viewModel.loadSessions()
+        }
+    }
+
+    private func sessionRow(for session: ScrollSession) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(timeWindowLabel(for: session.startedAt))
+                .font(.system(size: 11, weight: .semibold))
+                .tracking(0.8)
+                .foregroundStyle(.inkSecondary)
+
+            AppCard {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(session.appDisplayName)
+                                .font(.title3.weight(.medium))
+
+                            Text(session.startedAt, style: .time)
+                                .font(.subheadline)
+                                .foregroundStyle(.inkSecondary)
+                        }
+
+                        Spacer()
+
+                        Text("\(Int(session.durationMinutes.rounded()))m")
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
+                            .background(.surfaceSubtitle, in: Capsule())
+                            .fontWeight(.medium)
+                            .monospacedDigit()
+                            .foregroundStyle(.inkPrimary)
+                    }
+
+                    if session.isRapidReopen {
+                        AppBadge(
+                            text: "Rapid reopen",
+                            style: .custom(
+                                foreground: .accentOchre,
+                                background: .accentOchre.opacity(0.12),
+                                border: .accentOchre.opacity(0.35)
+                            ),
+                            size: .regular
+                        )
+                    }
+                }
+            }
         }
     }
 }

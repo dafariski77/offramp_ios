@@ -29,17 +29,11 @@ struct HourlyScrollEntry: Identifiable {
 }
 
 struct HourlyScrollingChartView: View {
-    let data: [HourlyScrollEntry] = [
-        HourlyScrollEntry(hour: 8, platform: .tiktok, minutes: 12),
-        HourlyScrollEntry(hour: 12, platform: .reels, minutes: 14),
-        HourlyScrollEntry(hour: 12, platform: .ytShorts, minutes: 10),
-        HourlyScrollEntry(hour: 18, platform: .tiktok, minutes: 15),
-        HourlyScrollEntry(hour: 21, platform: .tiktok, minutes: 25),
-        HourlyScrollEntry(hour: 21, platform: .reels, minutes: 17),
-        HourlyScrollEntry(hour: 22, platform: .tiktok, minutes: 35),
-        HourlyScrollEntry(hour: 22, platform: .reels, minutes: 20),
-        HourlyScrollEntry(hour: 23, platform: .ytShorts, minutes: 31)
-    ]
+    let data: [HourlyScrollEntry]
+
+    init(data: [HourlyScrollEntry] = []) {
+        self.data = data
+    }
 
     // Total minutes per hour for the top annotation label
     private var hourlyTotals: [String: Double] {
@@ -51,7 +45,13 @@ struct HourlyScrollingChartView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Chart(data) { entry in
+            if data.isEmpty {
+                Text("No sessions recorded for this day yet.")
+                    .font(.subheadline)
+                    .foregroundStyle(.inkSecondary)
+                    .frame(maxWidth: .infinity, minHeight: 140, alignment: .center)
+            } else {
+                Chart(data) { entry in
                 BarMark(
                     x: .value("Hour", entry.hourLabel),
                     y: .value("Minutes", entry.minutes),
@@ -93,6 +93,7 @@ struct HourlyScrollingChartView: View {
                 }
             }
             .frame(height: 220)
+            }
         }
         .padding()
     }

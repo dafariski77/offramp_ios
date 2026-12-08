@@ -8,58 +8,45 @@
 import SwiftUI
 
 struct OnboardingBaselineView: View {
-    @State var selectedMedias: [String] = []
-    @State var selectedPace: Int = 30
-    @State private var sleepTime = Date()
-    
-    private let socialMedias: [String] = [
-        "TikTok",
-        "Instagram Reels",
-        "Youtube Shorts"
-    ]
-    
-    private let dailyPaces: [Int] = [
-        30,
-        45,
-        60
-    ]
-    
-    private func toggleSelection(for media: String) {
-        if let index = selectedMedias.firstIndex(of: media) {
-            selectedMedias.remove(at: index)
+    @Binding var selectedApps: Set<TrackedSocialApp>
+    @Binding var selectedPace: Int
+    @Binding var sleepTime: Date
+
+    private let dailyPaces: [Int] = [30, 45, 60]
+
+    private func toggleSelection(for app: TrackedSocialApp) {
+        if selectedApps.contains(app) {
+            guard selectedApps.count > 1 else { return }
+            selectedApps.remove(app)
         } else {
-            selectedMedias.append(media)
+            selectedApps.insert(app)
         }
     }
-    
+
     var body: some View {
-        VStack(alignment: .leading) {
-            VStack(alignment: .leading, spacing: 12)  {
-                Text("YOUR BASELINE")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.accentPrimary)
-                
-                Text("Set your daily baseline.")
-                    .font(.largeTitle.bold())
-            }
-            
-            VStack(spacing: 16) {
-                AppCard {
-                    VStack(alignment: .leading) {
-                        Text("APPS TO MONITOR")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.inkSecondary)
-                        
-                        
-                        VStack(alignment: .center) {
-                            ForEach(socialMedias, id: \.self) { media in
-                                let isSelected = selectedMedias.contains(media)
-                                
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("YOUR BASELINE")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.accentPrimary)
+
+                    Text("Set your daily baseline.")
+                        .font(.largeTitle.bold())
+                }
+
+                AppCard(eyebrow: "APPS TO MONITOR") {
+                    VStack(spacing: 0) {
+                        ForEach(TrackedSocialApp.allCases, id: \.self) { app in
+                            let isSelected = selectedApps.contains(app)
+
+                            Button {
+                                toggleSelection(for: app)
+                            } label: {
                                 HStack {
-                                    Text(media)
-                                    
+                                    Text(app.displayName)
+                                        .foregroundStyle(.inkPrimary)
                                     Spacer()
-                                    
                                     if isSelected {
                                         Image(systemName: "checkmark")
                                             .foregroundStyle(.accentPrimary)
@@ -68,68 +55,57 @@ struct OnboardingBaselineView: View {
                                 .font(.headline.weight(.semibold))
                                 .padding(.vertical, 10)
                                 .contentShape(Rectangle())
-                                .onTapGesture {
-                                    toggleSelection(for: media)
-                                }
-                                
-                                if media != socialMedias.last {
-                                    Divider()
-                                }
+                            }
+                            .buttonStyle(.plain)
+
+                            if app != TrackedSocialApp.allCases.last {
+                                Divider()
                             }
                         }
-                        .padding(.top, 10)
-                        
                     }
                 }
-                
-                AppCard {
-                    VStack(alignment: .leading) {
-                        Text("DAILY SHORT-FORM PACE")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.inkSecondary)
 
-                        HStack(alignment: .center, spacing: 14) {
-                            ForEach(dailyPaces, id: \.self) { pace in
-                                SelectionChip(
-                                    title: "\(pace)m",
-                                    isSelected: selectedPace == pace,
-                                    action: {
-                                        selectedPace = pace
-                                    }
-                                )
-                            }
-                        }
-                        .padding(.top, 10)
-                    }
-                }
-                
-                AppCard {
-                    VStack(alignment: .leading) {
-                        Text("PROTECT SLEEP AFTER")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.inkSecondary)
-
-                        HStack(alignment: .center) {
-                            Text("Evening Wind-Down")
-                                .font(.headline.weight(.semibold))
-                            
-                            DatePicker(
-                                "",
-                                selection: $sleepTime,
-                                displayedComponents: [.hourAndMinute]
+                AppCard(eyebrow: "DAILY SHORT-FORM PACE") {
+                    HStack(alignment: .center, spacing: 14) {
+                        ForEach(dailyPaces, id: \.self) { pace in
+                            SelectionChip(
+                                title: "\(pace)m",
+                                isSelected: selectedPace == pace,
+                                action: {
+                                    selectedPace = pace
+                                }
                             )
                         }
-                        .padding(.top, 10)
+                    }
+                }
+
+                AppCard(eyebrow: "PROTECT SLEEP AFTER") {
+                    HStack(alignment: .center) {
+                        Text("Evening Wind-Down")
+                            .font(.headline.weight(.semibold))
+
+                        Spacer()
+
+                        DatePicker(
+                            "Evening Wind-Down",
+                            selection: $sleepTime,
+                            displayedComponents: [.hourAndMinute]
+                        )
+                        .labelsHidden()
                     }
                 }
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
 #Preview {
-    OnboardingBaselineView()
+    OnboardingBaselineView(
+        selectedApps: .constant(Set(TrackedSocialApp.allCases)),
+        selectedPace: .constant(45),
+        sleepTime: .constant(.now)
+    )
 }

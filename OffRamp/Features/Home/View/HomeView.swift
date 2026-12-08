@@ -11,10 +11,14 @@ import SwiftData
 struct HomeView: View {
     @Bindable var viewModel: HomeViewModel
     @State private var historyViewModel: HistoryViewModel
+    @State private var summaryViewModel: SummaryViewModel
+    @State private var settingViewModel: SettingViewModel
     
     init(viewModel: HomeViewModel) {
         self.viewModel = viewModel
         _historyViewModel = State(initialValue: viewModel.makeHistoryViewModel())
+        _summaryViewModel = State(initialValue: viewModel.makeSummaryViewModel())
+        _settingViewModel = State(initialValue: viewModel.makeSettingViewModel())
     }
     
     var body: some View {
@@ -24,7 +28,7 @@ struct HomeView: View {
             }
             
             Tab("Summary", systemImage: "calendar") {
-                SummaryView()
+                SummaryView(viewModel: summaryViewModel)
             }
             
             Tab("History", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90") {
@@ -32,7 +36,7 @@ struct HomeView: View {
             }
             
             Tab("Setting", systemImage: "gearshape") {
-                SettingView()
+                SettingView(viewModel: settingViewModel)
             }
         }
         .tint(.accentPrimary)

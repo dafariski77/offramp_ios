@@ -1,0 +1,157 @@
+{
+  "runtime": "ONNX Runtime 1.24 (IR v9 / Opset 18)",
+  "datasetProvenance": {
+    "repository": "https://huggingface.co/datasets/tarekmasryo/digital-lifestyle-benchmark-dataset",
+    "sourcePath": "data/digital_lifestyle_benchmark_2025.csv",
+    "sha256": "a59f935b376cc6098bd3cd2a8eaa993a3e6b71b7eba01a3fec9b700b5e69b120",
+    "totalRows": 3500,
+    "trainRows": 2798,
+    "valRows": 702,
+    "classDistribution": {
+      "0": 296,
+      "1": 2111,
+      "2": 1093
+    }
+  },
+  "featureNames": [
+    "session_duration_min",
+    "hour_of_day_sin",
+    "hour_of_day_cos",
+    "is_late_night",
+    "daily_open_count",
+    "rapid_reopen_count",
+    "rolling_3d_avg_min",
+    "late_night_ratio_7d",
+    "clips_per_minute_rate",
+    "is_weekday",
+    "task_avoidance_tag_rate",
+    "minutes_to_target_bedtime"
+  ],
+  "driverLabels": [
+    "Session Length",
+    "Time-of-Day Cycle (Sin)",
+    "Time-of-Day Cycle (Cos)",
+    "Post-22:30 Wind-Down Window",
+    "Daily Launch Frequency",
+    "Rapid <3m Reopen Loops",
+    "Daily Social Scroll Load",
+    "7-Day Late-Night Share",
+    "High-Velocity Skim Pace",
+    "Weekday Class/Work Load",
+    "Task-Avoidance Pattern",
+    "Proximity to Target Bedtime"
+  ],
+  "means": [
+    11.27769701541522,
+    -0.5587570689109798,
+    0.08086785868405928,
+    0.3777698355968549,
+    17.57719799857041,
+    4.594353109363832,
+    158.7373123659757,
+    0.20293353041953072,
+    5.040437299795841,
+    0.958541815582559,
+    0.5319541294568076,
+    11.50561548027161
+  ],
+  "stds": [
+    11.96597403138704,
+    0.31126279031010023,
+    0.7644386193424795,
+    0.4848296473092174,
+    8.099471501928159,
+    3.088091377478471,
+    133.04337504829752,
+    0.21476675043208618,
+    1.1313642992098012,
+    0.19934744383174438,
+    0.19753869759035123,
+    58.20692498777697
+  ],
+  "validationMetrics": {
+    "classifierAccuracy": 0.9544,
+    "sleepDelayMAE": 0.234,
+    "fatigueRiskMAE": 0.0825
+  },
+  "goldenParity": [
+    {
+      "expectedClass": 0,
+      "rawInput": [
+        1.5454545454545454,
+        -0.8660254037844384,
+        -0.5000000000000004,
+        0.0,
+        11,
+        1,
+        17.0,
+        0.0,
+        3.416666666666667,
+        1.0,
+        0.30733333333333335,
+        59.55508697997681
+      ],
+      "expectedClassifierProbs": [
+        0.9673474153008682,
+        0.03265258458934561,
+        1.0978615038225123e-10
+      ],
+      "expectedRegressorOutputs": [
+        -0.06243460229774846,
+        0.19998419165867937
+      ]
+    },
+    {
+      "expectedClass": 1,
+      "rawInput": [
+        5.2105263157894735,
+        -0.7071067811865475,
+        -0.7071067811865477,
+        0.0,
+        19,
+        4,
+        99.0,
+        0.0,
+        5.116666666666667,
+        1.0,
+        0.3293333333333333,
+        49.365882434017834
+      ],
+      "expectedClassifierProbs": [
+        4.0402313515302294e-07,
+        0.9999995931358924,
+        2.8409724388100267e-09
+      ],
+      "expectedRegressorOutputs": [
+        -0.06536542268302839,
+        0.22744348159955866
+      ]
+    },
+    {
+      "expectedClass": 2,
+      "rawInput": [
+        1.0571428571428572,
+        -0.2588190451025207,
+        0.9659258262890683,
+        1.0,
+        35,
+        9,
+        37.0,
+        0.4637984772113445,
+        7.5,
+        1.0,
+        0.7146666666666667,
+        -76.30465737255251
+      ],
+      "expectedClassifierProbs": [
+        2.286295942918546e-19,
+        1.0999737480108927e-15,
+        0.9999999999999989
+      ],
+      "expectedRegressorOutputs": [
+        87.77622586805641,
+        0.7287191420385675
+      ]
+    }
+  ]
+}

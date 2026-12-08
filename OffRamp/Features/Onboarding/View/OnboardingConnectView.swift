@@ -8,90 +8,90 @@
 import SwiftUI
 
 struct OnboardingConnectView: View {
-    @State var isZeroSetup: Bool = false
-    
+    @Environment(\.openURL) private var openURL
+    @Binding var isZeroSetup: Bool
+    @Binding var shortcutsConfigured: Bool
+
     var body: some View {
-        VStack(alignment: .leading) {
-            VStack(alignment: .leading, spacing: 12)  {
-                Text("LIVE COUNTER TRIGGER")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.accentPrimary)
-                
-                Text("Connect live counter.")
-                    .font(.largeTitle.bold())
-            }
-            
-            VStack(spacing: 16) {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("LIVE COUNTER TRIGGER")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.accentPrimary)
+
+                    Text("Connect live counter.")
+                        .font(.largeTitle.bold())
+                }
+
                 AppCard {
-                    VStack(alignment: .leading) {
+                    VStack(alignment: .leading, spacing: 12) {
                         Text("AUTOMATIC ON APP OPEN · RECOMMENDED")
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(.accentPrimary)
-                        
-                        VStack(alignment: .leading) {
-                            Text(
-                                "1. Shortcuts -> Automation -> App\n2. Select TikTok & Instagram -> Is Opened\n3. Run 'ScrollPulse Check-In' (Ask Before: Off)"
-                            )
-                            .font(.footnote)
-                            .lineHeight(.exact(points: 22))
-                        }
+
+                        Text(
+                            "1. Shortcuts -> Automation -> App\n2. Select TikTok & Instagram -> Is Opened\n3. Run 'Drift Check-In' (Ask Before: Off)"
+                        )
+                        .font(.footnote)
+                        .lineSpacing(4)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding()
                         .background(.surfaceSubtitle, in: RoundedRectangle(cornerRadius: 12))
-                        
+
                         Button {
-                            
+                            if let url = URL(string: "shortcuts://") {
+                                openURL(url)
+                            }
                         } label: {
                             Text("Open Shortcuts")
+                                .font(.headline)
+                                .foregroundStyle(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 16)
+                                .background(Color.inkPrimary, in: RoundedRectangle(cornerRadius: 12))
                         }
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(Color.inkPrimary, in: RoundedRectangle(cornerRadius: 12))
-                        
+                        .buttonStyle(.plain)
+
                         Button {
-                            
+                            shortcutsConfigured.toggle()
                         } label: {
                             HStack {
-                                Image(systemName: "checkmark")
-                                
-                                Text("Mark Ready")
+                                Image(systemName: shortcutsConfigured ? "checkmark.circle.fill" : "checkmark")
+                                Text(shortcutsConfigured ? "Ready" : "Mark Ready")
                             }
+                            .font(.headline)
+                            .foregroundStyle(.accentSage)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 16)
+                            .background(Color.accentSage.opacity(0.2), in: RoundedRectangle(cornerRadius: 12))
                         }
-                        .font(.headline)
-                        .foregroundStyle(.accentSage)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(Color.accentSage.opacity(0.2), in: RoundedRectangle(cornerRadius: 12))
+                        .buttonStyle(.plain)
                     }
                 }
-                
+
                 AppCard {
-                    VStack(alignment: .leading) {
+                    VStack(alignment: .leading, spacing: 8) {
                         Text("ZERO-SETUP EVENING COUNTER")
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(.accentSage)
-                        
-                        Toggle(
-                            isOn: $isZeroSetup
-                        ) {
+
+                        Toggle(isOn: $isZeroSetup) {
                             Text("Auto-start Lock Screen pacing timer at 22:30 without Shortcuts.")
                                 .font(.subheadline)
                                 .foregroundStyle(.inkSecondary)
                         }
-                        .padding(.top, 4)
-                        
+                        .tint(.accentSage)
                     }
                 }
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
 #Preview {
-    OnboardingConnectView()
+    OnboardingConnectView(isZeroSetup: .constant(true), shortcutsConfigured: .constant(false))
 }

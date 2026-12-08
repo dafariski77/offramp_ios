@@ -39,6 +39,9 @@ nonisolated struct LaunchPassStore {
     private static let dailyOpenDateKey = "dailyOpen.dateString"
     private static let dailyOpenCountKey = "dailyOpen.count"
     private static let paceSnapshotKey = "widget.dailyPaceSnapshot"
+    private static let shieldActiveKey = "shield.isActive"
+    private static let shieldStartedAtKey = "shield.startedAt"
+    private static let shieldBlockIndexKey = "shield.blockIndex"
     
     private let defaults: UserDefaults
     
@@ -211,5 +214,27 @@ nonisolated struct LaunchPassStore {
             return []
         }
         return decoded
+    }
+
+    // MARK: - Defensive DeviceActivity Shield Flags (Extension-Safe)
+
+    func markShieldScheduleStarted(at date: Date = .now) -> Int {
+        let nextIndex = defaults.integer(forKey: Self.shieldBlockIndexKey) + 1
+        defaults.set(true, forKey: Self.shieldActiveKey)
+        defaults.set(date.timeIntervalSince1970, forKey: Self.shieldStartedAtKey)
+        defaults.set(nextIndex, forKey: Self.shieldBlockIndexKey)
+        return nextIndex
+    }
+
+    func shouldApplyShieldOnThreshold(minimumElapsedSeconds: TimeInterval = 60, now: Date = .now) -> Bool {
+        guard defaults.bool(forKey: Self.shieldActiveKey) else { return false }
+        let startedAt = defaults.double(forKey: Self.shieldStartedAtKey)
+        guard startedAt > 0 else { return false }
+        return now.timeIntervalSince1970 - startedAt >= minimumElapsedSeconds
+    }
+
+    func clearShieldFlags() {
+        defaults.removeObject(forKey: Self.shieldActiveKey)
+        defaults.removeObject(forKey: Self.shieldStartedAtKey)
     }
 }

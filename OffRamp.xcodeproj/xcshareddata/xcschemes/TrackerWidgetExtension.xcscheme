@@ -18,6 +18,7 @@
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "397D952C30C1FEA1008B5582"
                BuildableName = "TrackerWidgetExtension.appex"
+               BlueprintName = "TrackerWidgetExtension"
                ReferencedContainer = "container:OffRamp.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -64,6 +65,7 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "397D952C30C1FEA1008B5582"
             BuildableName = "TrackerWidgetExtension.appex"
+            BlueprintName = "TrackerWidgetExtension"
             ReferencedContainer = "container:OffRamp.xcodeproj">
          </BuildableReference>
       </RemoteRunnable>
